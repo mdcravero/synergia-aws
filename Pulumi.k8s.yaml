@@ -1,0 +1,7 @@
+config:
+  aws:region: us-east-1
+  synergia-aws:instance_type: t3.micro
+  synergia-aws:enable_s3: "false"
+  synergia-aws:enable_ec2: "false"
+  synergia-aws:enable_vpc: "false"
+  synergia-aws:enable_authentik_backup: "true"
