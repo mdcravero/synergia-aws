@@ -13,6 +13,8 @@ class S3Bucket:
         self.encryption = encryption
         self.bucket = None
         self.bucket_policy = None
+        self.versioning_config = None
+        self.lifecycle = None
 
     def create(self):
         """Create the S3 bucket."""
@@ -24,7 +26,7 @@ class S3Bucket:
 
         # Enable versioning if requested
         if self.versioning:
-            s3.BucketVersioning(
+            self.versioning_config = s3.BucketVersioning(
                 f"{self.name}-versioning",
                 bucket=self.bucket.id,
                 versioning_configuration=s3.BucketVersioningVersioningConfigurationArgs(
@@ -54,6 +56,36 @@ class S3Bucket:
             restrict_public_buckets=True,
         )
 
+        return self
+
+    def add_noncurrent_expiration(self, noncurrent_days: int = 30, abort_multipart_days: int = 7):
+        """Expire old versions, leftover delete markers and abandoned multipart uploads.
+
+        Meant for versioned buckets: a deleted or overwritten object stays as a noncurrent
+        version for noncurrent_days, so a client allowed to delete objects cannot destroy
+        them right away.
+        """
+        self.lifecycle = s3.BucketLifecycleConfiguration(
+            f"{self.name}-lifecycle",
+            bucket=self.bucket.id,
+            rules=[s3.BucketLifecycleConfigurationRuleArgs(
+                id="expire-noncurrent-versions",
+                status="Enabled",
+                filter=s3.BucketLifecycleConfigurationRuleFilterArgs(prefix=""),
+                noncurrent_version_expiration=s3.BucketLifecycleConfigurationRuleNoncurrentVersionExpirationArgs(
+                    noncurrent_days=noncurrent_days,
+                ),
+                expiration=s3.BucketLifecycleConfigurationRuleExpirationArgs(
+                    expired_object_delete_marker=True,
+                ),
+                abort_incomplete_multipart_upload=s3.BucketLifecycleConfigurationRuleAbortIncompleteMultipartUploadArgs(
+                    days_after_initiation=abort_multipart_days,
+                ),
+            )],
+            opts=pulumi.ResourceOptions(
+                depends_on=[self.versioning_config] if self.versioning_config else None,
+            ),
+        )
         return self
 
     def add_bucket_policy(self, policy_document: str):

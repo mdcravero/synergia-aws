@@ -51,6 +51,8 @@ DEFAULT_CONFIG = {
     "enable_ec2": True,
     # Authentik backup bucket and user
     "enable_authentik_backup": True,
+    # Off-site backup bucket and user for restic on the Proxmox host
+    "enable_offsite_backup": False,
 }
 
 
