@@ -5,7 +5,7 @@ from infrastructure.networking.vpc import VPC
 from infrastructure.compute.ec2 import EC2Instance
 from infrastructure.storage.s3 import S3Bucket
 from infrastructure.security.security_groups import WebSecurityGroup
-from infrastructure.security.iam import AuthentikBackupUser
+from infrastructure.security.iam import AuthentikBackupUser, IAMUser, S3BackupPolicy
 from config.settings import Config, get_env_config
 
 # Initialize configuration
@@ -43,6 +43,18 @@ if env_config.get("enable_authentik_backup", True):
     # Debug: output policy information
     if backup_user.policy:
         outputs['authentik_backup_policy_name'] = backup_user.policy.name
+
+# Off-site copy of the data that only lives on the Proxmox host. restic encrypts it
+# before upload; versioning plus the lifecycle rule keep deleted objects for 30 days.
+if env_config.get("enable_offsite_backup", False):
+    offsite_name = "synergia-offsite-bkp"
+    offsite_bucket = S3Bucket(offsite_name, versioning=True).create().add_noncurrent_expiration()
+    outputs['offsite_backup_bucket'] = offsite_bucket.bucket.id
+
+    offsite_user = IAMUser(offsite_name, S3BackupPolicy.create_restic_policy(offsite_name)).create()
+    outputs['offsite_backup_user'] = offsite_user.user.name
+    outputs['offsite_backup_access_key_id'] = offsite_user.access_key.id
+    outputs['offsite_backup_secret_access_key'] = offsite_user.access_key.secret
 
 # Create EC2 instance if enabled
 if env_config.get("enable_ec2", True):

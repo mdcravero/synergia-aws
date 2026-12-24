@@ -128,6 +128,8 @@ config:
 - **enable_security_group**: Creates security groups (requires VPC)
 - **enable_s3**: Creates S3 bucket with encryption and public access blocking
 - **enable_ec2**: Creates EC2 instance (requires VPC and security group)
+- **enable_authentik_backup**: Creates the `synergia-authentik-bkp` bucket and its IAM user
+- **enable_offsite_backup**: Creates the versioned `synergia-offsite-bkp` bucket (noncurrent versions expire after 30 days) and an IAM user limited to it, for restic on the Proxmox host. Read the key with `pulumi stack output offsite_backup_secret_access_key --show-secrets`
 - **instance_type**: EC2 instance type (default: t3.micro)
 
 ### Examples

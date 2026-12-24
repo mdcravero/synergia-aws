@@ -5,3 +5,4 @@ config:
   synergia-aws:enable_ec2: "false"
   synergia-aws:enable_vpc: "false"
   synergia-aws:enable_authentik_backup: "true"
+  synergia-aws:enable_offsite_backup: "true"

@@ -66,6 +66,38 @@ class S3BackupPolicy:
         })
 
 
+    @staticmethod
+    def create_restic_policy(bucket_name: str) -> str:
+        """Create a policy document for a restic repository on a versioned bucket.
+
+        No s3:DeleteObjectVersion and no bucket-level writes: a leaked key can hide
+        objects behind delete markers, but their versions stay until the bucket's
+        lifecycle rule expires them.
+        """
+        return json.dumps({
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Action": [
+                        "s3:ListBucket",
+                        "s3:GetBucketLocation"
+                    ],
+                    "Resource": f"arn:aws:s3:::{bucket_name}"
+                },
+                {
+                    "Effect": "Allow",
+                    "Action": [
+                        "s3:GetObject",
+                        "s3:PutObject",
+                        "s3:DeleteObject"
+                    ],
+                    "Resource": f"arn:aws:s3:::{bucket_name}/*"
+                }
+            ]
+        })
+
+
 class AuthentikBackupUser:
     """Creates IAM user specifically for Authentik backups."""
 
